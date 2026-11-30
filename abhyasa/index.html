@@ -30,7 +30,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);ov
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
-.app{max-width:640px;margin:0 auto;padding:calc(12px + var(--safe-t)) 16px calc(96px + var(--safe-b))}
+.app{max-width:640px;margin:0 auto;padding:calc(12px + var(--safe-t)) 16px calc(168px + var(--safe-b))}
 header.top{display:flex;align-items:center;gap:12px;padding:6px 0 14px}
 .mark{font:400 30px/1 var(--serif);margin:0;letter-spacing:.01em}
 .mark small{display:block;font:500 13px/1.3 var(--sans);color:var(--mute);margin-top:4px}
@@ -59,7 +59,7 @@ h3{font:600 16px/1.3 var(--sans);margin:22px 0 10px}
 .day.now b{color:var(--acc)}
 .day:disabled{opacity:.35;cursor:default}
 .wk{width:32px;height:44px;color:var(--mute);display:grid;place-items:center}
-.wk:disabled{opacity:.25}
+.wk:disabled{visibility:hidden}
 /* today summary */
 .sum{display:flex;align-items:center;gap:16px;margin:4px 0 16px}
 .sum .big{position:relative;width:72px;height:72px;flex:none}
@@ -186,9 +186,10 @@ textarea.in{min-height:84px;resize:vertical}
 .tog input{width:24px;height:24px;accent-color:var(--acc)}
 form[data-type=check] .q,form[data-type=check] .qc,form[data-type=timer] .qc{display:none}
 form:not([data-sk=days]) .sdays,form:not([data-sk=weekly]) .sper{display:none}
-.toast{position:fixed;left:50%;bottom:calc(140px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:999px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100vw - 32px);font-size:15px}
-.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
-.toast button{color:var(--bg);font-weight:600;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--bg) 18%,transparent)}
+.toast{position:fixed;left:max(16px,calc(50% - 304px));right:max(88px,calc(50% - 232px));bottom:calc(76px + var(--safe-b));min-height:56px;transform:translateY(12px);background:var(--ink);color:var(--bg);padding:6px 6px 6px 18px;border-radius:18px;display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:.2s;z-index:30;font-size:15px}
+.toast span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast button{flex:none;min-height:44px;color:var(--bg);font-weight:600;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--bg) 18%,transparent)}
 .ord{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .ord li{display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 10px}
 .ord li span.n{flex:1;font-weight:500}
@@ -372,9 +373,9 @@ function todayView(){
   const hs=active(),dueH=hs.filter(h=>due(h,k)),off=hs.filter(h=>!due(h,k));
   const daily=dueH.filter(h=>h.sched.kind!=='weekly'&&!skip(h,k)),dn=daily.filter(h=>done(h,k)).length,df=dayFrac(k);
   const day=S.days[k]||{};
-  const msg=!daily.length?'Nothing scheduled':dn===daily.length?'Every practice done':`${dn} of ${daily.length} done`;
+  const msg=!daily.length?'Nothing scheduled':dn===daily.length?'Every practice done':`${daily.length-dn} to go`;
   return `<div class="week"><button class="wk" data-act="wk" data-n="-7" aria-label="Previous week"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><div class="days">${strip}</div><button class="wk" data-act="wk" data-n="7" ${ws>=wstart(t)?'disabled':''} aria-label="Next week"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div>
-  <div class="sum${ui.celebrate?' glow':''}"><div class="big">${ring(df||0,'var(--acc)',72)}<b>${df==null?'–':Math.round(df*100)+'%'}</b></div>
+  <div class="sum${ui.celebrate?' glow':''}"><div class="big">${ring(df||0,'var(--acc)',72)}<b>${daily.length?`${dn}/${daily.length}`:'–'}</b></div>
     <div><h2>${msg}</h2><div class="mood" role="group" aria-label="How was the day?">${MOODS.map((m,i)=>`<button data-act="mood" data-m="${i+1}" aria-pressed="${day.mood===i+1}" aria-label="${m}" title="${m}">${face(i+1)}</button>`).join('')}</div></div></div>
   <input class="dnote" id="dnote" placeholder="A line about the day" value="${esc(day.note||'')}" aria-label="Note for the day">
   <h3>${k===t?'Due today':'Due this day'}</h3>
@@ -405,7 +406,7 @@ function restore(h,k,prev){const L=S.log[h.id]||(S.log[h.id]={});if(prev)L[k]=pr
 function quick(h,k){
   const before=dayFrac(k),e=entry(h,k)||{};let prev,msg;
   if(h.type==='check'){const on=!done(h,k);prev=setEntry(h,k,{v:on?1:0});msg=on?`${h.name} done`:`${h.name} unmarked`}
-  else if(h.type==='count'){const v=+(e.v||0)+(h.step||1);prev=setEntry(h,k,{v});msg=`${h.name}: ${v} / ${h.target} ${h.unit}`}
+  else if(h.type==='count'){const v=+(e.v||0)+(h.step||1);prev=setEntry(h,k,{v});msg=`${h.name} ${v}/${h.target}`}
   else{toggleTimer(h,k);return}
   try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
   const cel=before!=null&&before<1&&dayFrac(k)>=1;
